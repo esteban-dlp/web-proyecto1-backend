@@ -1,0 +1,397 @@
+openapi: 3.0.3
+info:
+  title: Series Tracker API
+  description: |
+    REST API for tracking, rating, and managing TV series.
+
+    **Base URL (local):** `http://localhost:3000`
+
+    **Base URL (production):** Replace with your Render backend URL.
+  version: 1.0.0
+  contact:
+    name: Series Tracker
+
+servers:
+  - url: http://localhost:3000
+    description: Local development
+  - url: https://series-tracker-backend.onrender.com
+    description: Production (Render) — update this URL after deploying
+
+tags:
+  - name: Health
+    description: API health check
+  - name: Series
+    description: CRUD operations for TV series
+
+paths:
+  /health:
+    get:
+      tags: [Health]
+      summary: Check API health
+      operationId: getHealth
+      responses:
+        "200":
+          description: API is running normally
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+                  message:
+                    type: string
+                    example: Series Tracker API is running
+
+  /series:
+    get:
+      tags: [Series]
+      summary: List all series (with pagination, search, filter, sort)
+      operationId: getAllSeries
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+          description: Page number
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 10
+            minimum: 1
+            maximum: 100
+          description: Results per page
+        - in: query
+          name: q
+          schema:
+            type: string
+          description: Search by title (case-insensitive, partial match)
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: [watching, completed, planned, dropped]
+          description: Filter by status
+        - in: query
+          name: genre
+          schema:
+            type: string
+          description: Filter by genre (case-insensitive, partial match)
+        - in: query
+          name: sort
+          schema:
+            type: string
+            enum: [title, genre, status, rating, release_year, created_at, updated_at]
+            default: created_at
+          description: Field to sort by
+        - in: query
+          name: order
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: desc
+          description: Sort direction
+      responses:
+        "200":
+          description: Paginated list of series
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginatedSeriesResponse"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+    post:
+      tags: [Series]
+      summary: Create a new series
+      operationId: createSeries
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSeriesInput"
+            example:
+              title: Breaking Bad
+              description: A high school chemistry teacher turned drug kingpin.
+              genre: Crime Drama
+              status: completed
+              rating: 9.5
+              image_url: https://m.media-amazon.com/images/M/MV5BYmQ4YWMxYjUtNjZmYi00MDdmLWJjOTUtYjc3NjRiMjE3YWFkXkEyXkFqcGdeQXVyMTMzNDExODE5._V1_.jpg
+              release_year: 2008
+      responses:
+        "201":
+          description: Series created successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Series"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+  /series/{id}:
+    get:
+      tags: [Series]
+      summary: Get a single series by ID
+      operationId: getSeriesById
+      parameters:
+        - $ref: "#/components/parameters/SeriesId"
+      responses:
+        "200":
+          description: Series found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Series"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+    put:
+      tags: [Series]
+      summary: Update an existing series
+      operationId: updateSeries
+      parameters:
+        - $ref: "#/components/parameters/SeriesId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSeriesInput"
+            example:
+              status: completed
+              rating: 9.5
+      responses:
+        "200":
+          description: Series updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Series"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+    delete:
+      tags: [Series]
+      summary: Delete a series
+      operationId: deleteSeries
+      parameters:
+        - $ref: "#/components/parameters/SeriesId"
+      responses:
+        "204":
+          description: Series deleted successfully (no content)
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
+components:
+  parameters:
+    SeriesId:
+      in: path
+      name: id
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: UUID of the series
+
+  schemas:
+    Series:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: 550e8400-e29b-41d4-a716-446655440000
+        title:
+          type: string
+          example: Breaking Bad
+        description:
+          type: string
+          nullable: true
+          example: A high school chemistry teacher turned drug kingpin.
+        genre:
+          type: string
+          example: Crime Drama
+        status:
+          type: string
+          enum: [watching, completed, planned, dropped]
+          example: completed
+        rating:
+          type: number
+          format: float
+          nullable: true
+          minimum: 0
+          maximum: 10
+          example: 9.5
+        image_url:
+          type: string
+          format: uri
+          nullable: true
+          example: https://example.com/poster.jpg
+        release_year:
+          type: integer
+          nullable: true
+          minimum: 1900
+          maximum: 2100
+          example: 2008
+        created_at:
+          type: string
+          format: date-time
+          example: "2024-01-15T10:30:00Z"
+        updated_at:
+          type: string
+          format: date-time
+          example: "2024-01-15T10:30:00Z"
+
+    CreateSeriesInput:
+      type: object
+      required: [title, genre, status]
+      properties:
+        title:
+          type: string
+          example: Breaking Bad
+        description:
+          type: string
+          nullable: true
+          example: A high school chemistry teacher turned drug kingpin.
+        genre:
+          type: string
+          example: Crime Drama
+        status:
+          type: string
+          enum: [watching, completed, planned, dropped]
+          example: completed
+        rating:
+          type: number
+          format: float
+          nullable: true
+          minimum: 0
+          maximum: 10
+          example: 9.5
+        image_url:
+          type: string
+          format: uri
+          nullable: true
+          example: https://example.com/poster.jpg
+        release_year:
+          type: integer
+          nullable: true
+          minimum: 1900
+          maximum: 2100
+          example: 2008
+
+    UpdateSeriesInput:
+      type: object
+      description: All fields are optional. Only provided fields are updated.
+      properties:
+        title:
+          type: string
+          example: Breaking Bad
+        description:
+          type: string
+          nullable: true
+        genre:
+          type: string
+          example: Crime Drama
+        status:
+          type: string
+          enum: [watching, completed, planned, dropped]
+        rating:
+          type: number
+          format: float
+          nullable: true
+          minimum: 0
+          maximum: 10
+        image_url:
+          type: string
+          format: uri
+          nullable: true
+        release_year:
+          type: integer
+          nullable: true
+          minimum: 1900
+          maximum: 2100
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+          example: Series not found
+
+    ValidationErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+          example: Validation error
+        details:
+          type: array
+          items:
+            type: string
+          example:
+            - Title is required and cannot be empty
+            - Rating must be a number between 0 and 10
+
+    PaginatedSeriesResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Series"
+        pagination:
+          type: object
+          properties:
+            page:
+              type: integer
+              example: 1
+            limit:
+              type: integer
+              example: 10
+            total:
+              type: integer
+              example: 42
+            totalPages:
+              type: integer
+              example: 5
+
+  responses:
+    NotFound:
+      description: Series not found
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            error: Series not found
+
+    ValidationError:
+      description: Validation error
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ValidationErrorResponse"
+
+    InternalError:
+      description: Internal server error
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            error: Internal server error
