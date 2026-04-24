@@ -211,6 +211,65 @@ La siguiente captura muestra el frontend consumiendo correctamente los datos des
 
 ---
 
+## 🗄️ Base de datos
+
+El proyecto utiliza **PostgreSQL** mediante **Supabase** como base de datos principal.
+
+La base de datos contiene una tabla principal llamada `series`, encargada de almacenar la información de cada serie registrada en la aplicación.
+
+### Estructura principal de la tabla
+
+| Campo          | Tipo         | Descripción                           |
+| -------------- | ------------ | ------------------------------------- |
+| `id`           | UUID         | Identificador único de cada serie     |
+| `title`        | TEXT         | Título de la serie                    |
+| `description`  | TEXT         | Descripción breve de la serie         |
+| `genre`        | TEXT         | Género de la serie                    |
+| `status`       | TEXT         | Estado de seguimiento de la serie     |
+| `rating`       | NUMERIC(3,1) | Calificación de la serie entre 0 y 10 |
+| `image_url`    | TEXT         | URL pública de la imagen o póster     |
+| `release_year` | INTEGER      | Año de estreno                        |
+| `created_at`   | TIMESTAMPTZ  | Fecha de creación del registro        |
+| `updated_at`   | TIMESTAMPTZ  | Fecha de última actualización         |
+
+### Estados permitidos
+
+El campo `status` solo acepta los siguientes valores:
+
+```txt
+watching
+completed
+planned
+dropped
+```
+
+### Script SQL
+
+El script para crear la base de datos se encuentra en:
+
+```txt
+database/db.sql
+```
+
+Este archivo incluye:
+
+* Creación de la tabla `series`.
+* Restricciones para validar `status`, `rating` y `release_year`.
+* Trigger para actualizar automáticamente `updated_at`.
+* Índices para búsqueda y ordenamiento.
+* Datos de prueba para inicializar la aplicación.
+
+### Cómo ejecutar el script en Supabase
+
+1. Entrar al proyecto en Supabase.
+2. Ir a **SQL Editor**.
+3. Crear una nueva consulta.
+4. Copiar el contenido de `database/db.sql`.
+5. Ejecutar el script.
+
+> Nota: el script incluye `DROP TABLE IF EXISTS series CASCADE;`, por lo que al ejecutarlo nuevamente se elimina la tabla anterior y se vuelven a insertar los datos de prueba.
+
+
 ## 🏆 Challenges implementados
 
 | Estado | Challenge                                                                   |
@@ -249,7 +308,9 @@ Sí volvería a usar esta tecnología para un proyecto similar, porque Express e
 ## 🔗 Relacionado
 
 * 🌐 Repositorio del frontend: [web-proyecto1-frontend](https://github.com/esteban-dlp/web-proyecto1-frontend.git)
-* 🚀 Deploy del frontend: *[agregar enlace]*
+* 📡 API del backend: [api-backend](https://web-proyecto1-backend.onrender.com/)
+* 📘 Documentación Swagger: [api-swagger](https://web-proyecto1-backend.onrender.com/api-docs)
+* 🚀 Deploy del frontend: [frontend-url](https://web-proyecto1-frontend.onrender.com/)
 
 ---
 
